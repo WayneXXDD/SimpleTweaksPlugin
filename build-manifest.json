@@ -1,0 +1,29 @@
+[
+  {
+    "Author": "Caraxi, WayneXXDD",
+    "Name": "Simple Tweaks Plugin (WayneXXDD)",
+    "InternalName": "WayneSimpleTweaks",
+    "AssemblyVersion": "1.15.0.11",
+    "Description": "Simple Tweaks 的獨立相容版，適用於 Dalamud 15.0.5.0。安裝前請先停用官方 Simple Tweaks Plugin，保留其設定。\n首次啟用時複製原有功能設定。之後各自保存，使用 /tweaks 開啟設定。請勿同時啟用兩版。\nDerived from Caraxi's Simple Tweaks Plugin 1.15.0.9. Disable the official plugin first.",
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://github.com/WayneXXDD/SimpleTweaksPlugin/tree/compat-15.0.5.0",
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "Punchline": "Simple Tweaks 獨立相容版，修正市場查價與物品提示。",
+    "Changelog": "1.15.0.11 — 獨立套件，首次啟用沿用官方設定，略過舊快取及外部程式提供者。\n包含 1.15.0.10 的市場查價與兩項物品提示相容性修正。",
+    "AcceptsFeedback": false,
+    "IsTestingExclusive": false,
+    "Tags": [
+      "tweaks",
+      "utility",
+      "WayneXXDD"
+    ],
+    "LastUpdate": 1798226903,
+    "IconUrl": "https://raw.githubusercontent.com/WayneXXDD/SimpleTweaksPlugin/225338a1941e8f01468e2839256ab185e6611189/images/icon.png",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/WayneXXDD/SimpleTweaksPlugin/plugin-repo/plugins/WayneSimpleTweaks/latest.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/WayneXXDD/SimpleTweaksPlugin/plugin-repo/plugins/WayneSimpleTweaks/latest.zip"
+  }
+]
