@@ -1,11 +1,42 @@
 using System;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace SimpleTweaksPlugin;
 
 internal static class FirstRunSettings {
     internal const string Official = "SimpleTweaksPlugin";
+
+    // 1.15.0.12 removed the obsolete enable flag but kept the per-tweak JSON.
+    // Recover once, only from an explicit prior choice. The local style settings always win.
+    internal static bool RestoreLegacyFade(SimpleTweaksPluginConfig settings, DirectoryInfo directory) {
+        if (settings.LegacyFadeChecked) return false;
+        settings.LegacyFadeChecked = true;
+        const string key = "UiAdjustments@FadeUnavailableActions";
+        if (settings.EnabledTweaks.Contains(key) || settings.HiddenTweaks.Contains(key) ||
+            directory.Name != "WayneSimpleTweaks" || directory.Parent is not { } parent) return true;
+
+        try {
+            var style = new FileInfo(Path.Combine(directory.FullName, key + ".json"));
+            var source = new FileInfo(Path.Combine(parent.FullName, Official + ".json"));
+            if (!style.Exists || !source.Exists || style.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
+                source.Attributes.HasFlag(FileAttributes.ReparsePoint) || directory.Attributes.HasFlag(FileAttributes.ReparsePoint)) return true;
+            var previous = JObject.Parse(File.ReadAllText(source.FullName));
+            if (previous["HiddenTweaks"] is not (null or JArray)) return true;
+            var savedStyle = JObject.Parse(File.ReadAllText(style.FullName));
+            if (savedStyle["FadePercentage"]?.Type != JTokenType.Integer) return true;
+            if (savedStyle.ToObject<Tweaks.UiAdjustment.FadeUnavailableActions.Config>() == null) return true;
+            static bool Listed(JToken? list) => list is JArray entries && entries.Any(e => e.Type == JTokenType.String && e.Value<string>() == key);
+            if (Listed(previous["EnabledTweaks"]) && !Listed(previous["HiddenTweaks"])) {
+                settings.EnabledTweaks.Add(key);
+            }
+        } catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) {
+            SimpleLog.Warning("Could not read the previous Fade preference. It can be enabled manually.");
+        }
+        return true;
+    }
 
     // Use only on the first start of the independent repository build.
     // The official configuration is read-only. Do not inherit executable providers or signature caches.

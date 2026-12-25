@@ -33,6 +33,7 @@ public partial class SimpleTweaksPluginConfig : IPluginConfiguration {
 
     public List<string> EnabledTweaks = new();
     public List<string> HiddenTweaks = new();
+    public bool LegacyFadeChecked;
     public List<string>? CustomProviders;
     public bool ShouldSerializeCustomProviders() => CustomProviders != null;
     
@@ -95,8 +96,7 @@ public partial class SimpleTweaksPluginConfig : IPluginConfiguration {
         // Never infer a new hotkey binding or override a disabled Item Hotkeys configuration.
         var usesItemHotkeys = EnabledTweaks.Contains("TooltipTweaks@ItemHotkeys");
         var removed = EnabledTweaks.RemoveAll(id =>
-            id is oldVisit or "UiAdjustments@PartyListStatusTimers" or "IslandQuickCollectAndResume" or
-                "UiAdjustments@FadeUnavailableActions" ||
+            id is oldVisit or "UiAdjustments@PartyListStatusTimers" or "IslandQuickCollectAndResume" ||
             (id == "TooltipTweaks@CopyHotkey" && usesItemHotkeys));
         removed += HiddenTweaks.RemoveAll(id => id is oldVisit or "MoreGearSets" or "UiAdjustments@SellMaxTripleTriadCards");
         return removed > 0 || enableVisit >= 0 || hideVisit >= 0;

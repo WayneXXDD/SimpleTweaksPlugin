@@ -107,6 +107,7 @@ namespace SimpleTweaksPlugin {
             var imported = existing == null ? FirstRunSettings.Import(pluginInterface.ConfigFile, pluginInterface.ConfigDirectory) : null;
             this.PluginConfig = existing ?? imported ?? new SimpleTweaksPluginConfig();
             var migrated = this.PluginConfig.MigrateLegacyTweakIds();
+            migrated |= FirstRunSettings.RestoreLegacyFade(this.PluginConfig, pluginInterface.ConfigDirectory);
             #endif
             
             this.PluginConfig.Init(this);
