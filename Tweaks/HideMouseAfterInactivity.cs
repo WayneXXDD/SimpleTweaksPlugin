@@ -43,7 +43,8 @@ public unsafe class HideMouseAfterInactivity : Tweak {
     private readonly Stopwatch lastMoved = new();
 
     private void GetInfo() {
-        var mouseDown = *InputManager.GetMouseButtonHoldState() > 0;
+        var input = InputManager.Instance();
+        var mouseDown = input != null && input->HeldMouseButtons != 0;
         if (ImGui.GetMousePos() != lastPosition || mouseDown) lastMoved.Restart();
         lastPosition = ImGui.GetMousePos();
     }

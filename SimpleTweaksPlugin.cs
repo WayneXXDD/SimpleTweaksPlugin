@@ -499,7 +499,7 @@ namespace SimpleTweaksPlugin {
             Error(null, ex, true, message);
         }
 
-        public void Error(BaseTweak tweak, Exception exception, bool allowContinue = false, string message="") {
+        public void Error(BaseTweak? tweak, Exception exception, bool allowContinue = false, string message="") {
             if (tweak == null) {
                 SimpleLog.Error($"Exception in SimpleTweaks framework. " + (string.IsNullOrEmpty(message) ? "" : ($": {message}")));
             } else {

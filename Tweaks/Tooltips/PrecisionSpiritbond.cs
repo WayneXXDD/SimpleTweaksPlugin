@@ -27,6 +27,7 @@ public class PrecisionSpiritbond : SubTweak {
     }
 
     public override unsafe void OnGenerateItemTooltip(NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {
+        if (Item.ItemId == 0) return;
         var c = GetTooltipString(stringArrayData, SpiritbondPercent);
         if (c == null || c.TextValue.StartsWith("?")) return;
         try {

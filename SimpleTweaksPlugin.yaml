@@ -1,7 +1,11 @@
-name: Simple Tweaks Plugin
+name: Simple Tweaks Plugin (WayneXXDD)
 author: Caraxi
 description: |-
   A collection of Quality of Life tweaks. Aiming to improve the experience without changing anything drastically.
   All changes are toggleable, with everything disabled by default. Visit the Repo for a full list of tweaks. (Globe icon below)
 punchline: This was supposed to be simple...
-repo_url: https://github.com/Caraxi/SimpleTweaksPlugin
+repo_url: https://github.com/WayneXXDD/SimpleTweaksPlugin
+accepts_feedback: false
+changelog: |-
+  1.15.0.10 — Compatibility build for Dalamud 15.0.5.0 based on Caraxi 1.15.0.9.
+  Use current item tooltip callbacks. Keep native market messages, cancel stale retries and clean up item hotkeys on disable.

@@ -1,10 +1,11 @@
 ﻿using System;
 using System.Threading;
-using Dalamud;
-using Dalamud.Utility.Signatures;
+using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
+using Lumina.Excel.Sheets;
+using SimpleTweaksPlugin.Events;
 using SimpleTweaksPlugin.TweakSystem;
 using SimpleTweaksPlugin.Utility;
 
@@ -16,68 +17,101 @@ namespace SimpleTweaksPlugin.Tweaks;
 [TweakAuthor("Chalkos")]
 public unsafe class RefreshMarketPrices : Tweak {
     [TweakHook(typeof(InfoProxyItemSearch), nameof(InfoProxyItemSearch.ProcessRequestResult), nameof(HandlePricesDetour))]
-    private HookWrapper<InfoProxyItemSearch.Delegates.ProcessRequestResult> processRequestResultHook;
+    private HookWrapper<InfoProxyItemSearch.Delegates.ProcessRequestResult>? processRequestResultHook = null;
 
-    [Signature("BA CE 07 00 00 E8 ?? ?? ?? ?? 4C 8B C0 BA ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 45 33 C9")]
-    private readonly nint waitMessageCodeChangeAddress = IntPtr.Zero;
+    // Keep the native message intact. Only retry a throttled request for the same item.
+    private const int RateLimited = 0x70000003;
+    private const uint WaitMessage = 1998;
+    private CancellationTokenSource? pending;
+    private uint lastItem;
+    private int consecutiveFailures;
 
-    private byte[] waitMessageCodeOriginalBytes = new byte[5];
-    private bool waitMessageCodeErrored;
-
-    private CancellationTokenSource cancelSource;
-
-    protected override void Enable() {
-        waitMessageCodeErrored = false;
-        if (SafeMemory.ReadBytes(waitMessageCodeChangeAddress, 5, out waitMessageCodeOriginalBytes)) {
-            if (!waitMessageCodeOriginalBytes.SequenceEqual(new byte[] { 0xBA, 0xCE, 0x07, 0x00, 0x00 })) throw new Exception("Unexpected original instruction.");
-            if (!SafeMemory.WriteBytes(waitMessageCodeChangeAddress, [0xBA, 0xB9, 0x1A, 0x00, 0x00])) {
-                waitMessageCodeErrored = true;
-                SimpleLog.Error("Failed to write new instruction");
+    private void HandlePricesDetour(InfoProxyItemSearch* search, byte resultCount, int errorCode) {
+        if (processRequestResultHook is not { } hook) return;
+        hook.Original(search, resultCount, errorCode);
+        try {
+            CancelPending();
+            if (Unloading || !Enabled || search == null || resultCount != 0 || errorCode == 0 || search->SearchItemId == 0) {
+                ResetBackoff();
+                return;
             }
-        } else {
-            waitMessageCodeErrored = true;
-            SimpleLog.Error("Failed to read original instruction");
+
+            var item = search->SearchItemId;
+            var request = search->CurrentRequestId;
+            var nextRequest = search->NextRequestId;
+            var waiting = search->WaitingForListings;
+            if (item != lastItem) ResetBackoff();
+            var delay = TimeSpan.FromSeconds(1.5 + 0.5 * consecutiveFailures);
+            pending = new CancellationTokenSource();
+            var token = pending.Token;
+            Service.Framework.RunOnTick(() => Retry(item, request, nextRequest, waiting, errorCode, token), delay, 0, token);
+        } catch (Exception ex) {
+            ResetSearch();
+            SimpleLog.Error(ex);
         }
-
-        base.Enable();
     }
 
-    private int failCount;
-    private int maxFailCount;
-
-    private void HandlePricesDetour(InfoProxyItemSearch* infoProxy, byte a2, int a3) {
-        cancelSource?.Cancel();
-        cancelSource?.Dispose();
-        cancelSource = new CancellationTokenSource();
-
-        processRequestResultHook.Original.Invoke(infoProxy, a2, a3);
-
-        maxFailCount = Math.Max(++failCount, maxFailCount);
-        Service.Framework.RunOnTick(() => {
-            if (Common.GetUnitBase<AddonItemSearchResult>(out var addonItemSearchResult) && AddonItemSearchResultThrottled(addonItemSearchResult)) {
-                Service.Framework.RunOnTick(RefreshPrices, TimeSpan.FromSeconds(2f + (0.5f * maxFailCount - 1)), 0, cancelSource.Token);
+    private void Retry(uint item, byte request, byte nextRequest, bool wasWaiting, int errorCode, CancellationToken token) {
+        if (token.IsCancellationRequested || pending == null || pending.Token != token || Unloading || !Enabled) return;
+        pending.Dispose();
+        pending = null;
+        try {
+            var search = InfoProxyItemSearch.Instance();
+            var agent = AgentItemSearch.Instance();
+            if (search == null || search->SearchItemId != item || search->CurrentRequestId != request ||
+                search->NextRequestId != nextRequest || (!wasWaiting && search->WaitingForListings) ||
+                agent == null || agent->ResultItemId != item || !ShowingThrottle(errorCode)) {
+                ResetBackoff();
+                return;
             }
-        });
+
+            lastItem = item;
+            consecutiveFailures++;
+            Common.SendEvent(AgentId.ItemSearch, 2, 0, 0);
+        } catch (Exception ex) {
+            ResetBackoff();
+            SimpleLog.Error(ex);
+        }
     }
 
-    private void RefreshPrices() {
-        var addonItemSearchResult = Common.GetUnitBase<AddonItemSearchResult>();
-        if (!AddonItemSearchResultThrottled(addonItemSearchResult)) return;
-        Common.SendEvent(AgentId.ItemSearch, 2, 0, 0);
+    private static bool ShowingThrottle(int errorCode) {
+        var addon = Common.GetUnitBase<AddonItemSearchResult>("ItemSearchResult");
+        if (addon == null || !addon->IsReady || !addon->IsVisible || addon->ErrorMessage == null ||
+            !addon->ErrorMessage->AtkResNode.IsVisible() || addon->HitsMessage == null ||
+            addon->HitsMessage->AtkResNode.IsVisible()) return false;
+        if (errorCode == RateLimited) return true;
+
+        // For other nonzero codes, require the exact localised retry message.
+        return Service.Data.GetExcelSheet<Addon>().TryGetRow(WaitMessage, out var row)
+            && row.Text.ExtractText() is { Length: > 0 } message
+            && addon->ErrorMessage->NodeText.AsReadOnlySeStringSpan().ExtractText() == message;
     }
 
-    private bool AddonItemSearchResultThrottled(AddonItemSearchResult* addon) => addon != null
-        && addon->ErrorMessage != null
-        && addon->ErrorMessage->AtkResNode.IsVisible()
-        && addon->HitsMessage != null
-        && !addon->HitsMessage->AtkResNode.IsVisible();
+    private void CancelPending() {
+        var source = pending;
+        pending = null;
+        source?.Cancel();
+        source?.Dispose();
+    }
+
+    private void ResetBackoff() {
+        consecutiveFailures = 0;
+        lastItem = 0;
+    }
+
+    [AddonFinalize("ItemSearchResult")]
+    private void ResetSearch() {
+        CancelPending();
+        ResetBackoff();
+    }
 
     protected override void Disable() {
-        if (!waitMessageCodeErrored && !SafeMemory.WriteBytes(waitMessageCodeChangeAddress, waitMessageCodeOriginalBytes)) {
-            SimpleLog.Error("Failed to write original instruction");
-        }
+        ResetSearch();
+        base.Disable();
+    }
 
-        cancelSource?.Cancel();
-        cancelSource?.Dispose();
+    public override void Dispose() {
+        ResetSearch();
+        base.Dispose();
     }
 }

@@ -32,14 +32,16 @@ public unsafe class ItemHotkeys : TooltipTweaks.SubTweak {
     public override void OnGenerateItemTooltip(NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {
         if (Config.HideHotkeysOnTooltip) return;
 
-        var itemId = AgentItemDetail.Instance()->ItemId;
+        var detail = AgentItemDetail.Instance();
+        if (detail == null || detail->ItemId == 0) return;
+        var itemId = detail->ItemId;
 
         object? item;
 
         if (itemId >= 2000000) {
             item = Service.Data.Excel.GetSheet<EventItem>().GetRowOrDefault(itemId);
         } else {
-            item = Service.Data.Excel.GetSheet<Item>().GetRow(itemId % 500000);
+            item = Service.Data.Excel.GetSheet<Item>().GetRowOrDefault(itemId % 500000);
         }
 
         if (item == null) return;
@@ -164,9 +166,8 @@ public unsafe class ItemHotkeys : TooltipTweaks.SubTweak {
 
     private void OnFrameworkUpdate() {
         try {
-            if (Service.GameGui.HoveredItem == 0) return;
-
             var id = Service.GameGui.HoveredItem;
+            if (id == 0) return;
 
             object? item;
             if (id >= 2000000) {
@@ -196,6 +197,7 @@ public unsafe class ItemHotkeys : TooltipTweaks.SubTweak {
     }
 
     protected override void Disable() {
+        Common.FrameworkUpdate -= OnFrameworkUpdate;
         foreach (var h in Hotkeys) {
             h.Disable(true);
         }
@@ -205,6 +207,7 @@ public unsafe class ItemHotkeys : TooltipTweaks.SubTweak {
     }
 
     public override void Dispose() {
+        Common.FrameworkUpdate -= OnFrameworkUpdate;
         foreach (var h in Hotkeys) {
             h.Dispose();
         }

@@ -3,6 +3,7 @@ using System.Linq;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Memory;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Text.ReadOnly;
@@ -89,16 +90,14 @@ public unsafe class TooltipTweaks : SubTweakManager<TooltipTweaks.SubTweak> {
     
     private HookWrapper<ActionTooltipDelegate> actionTooltipHook;
 
-    private delegate byte ItemHoveredDelegate(IntPtr a1, IntPtr* a2, int* containerId, ushort* slotId, IntPtr a5, uint slotIdInt, IntPtr a7);
-
-    private HookWrapper<ItemHoveredDelegate> itemHoveredHook;
+    [TweakHook(typeof(AgentItemDetail), nameof(AgentItemDetail.OnItemHovered), nameof(ItemHoveredDetour))]
+    private HookWrapper<AgentItemDetail.Delegates.OnItemHovered> itemHoveredHook;
     
     [TweakHook(typeof(AgentActionDetail), nameof(AgentActionDetail.HandleActionHover), nameof(ActionHoveredDetour))]
     private HookWrapper<AgentActionDetail.Delegates.HandleActionHover> actionHoveredHook;
 
-    private delegate void* GenerateItemTooltip(AtkUnitBase* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData);
-
-    private HookWrapper<GenerateItemTooltip> generateItemTooltipHook;
+    [TweakHook(typeof(AddonItemDetail), nameof(AddonItemDetail.GenerateItemTooltip), nameof(GenerateItemTooltipDetour))]
+    private HookWrapper<AddonItemDetail.Delegates.GenerateItemTooltip> generateItemTooltipHook;
 
     private delegate void* GenerateActionTooltip(AtkUnitBase* addonActionDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData);
 
@@ -111,15 +110,11 @@ public unsafe class TooltipTweaks : SubTweakManager<TooltipTweaks.SubTweak> {
     protected override void Enable() {
         if (!Ready) return;
         
-        itemHoveredHook ??= Common.Hook<ItemHoveredDelegate>("E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 89 9C 24 ?? ?? ?? ?? 4C 89 A4 24", ItemHoveredDetour);
         actionTooltipHook ??= Common.Hook<ActionTooltipDelegate>("48 89 5C 24 ?? 55 56 57 41 54 41 56 48 83 EC 30 48 8B 9A", ActionTooltipDetour);
-        generateItemTooltipHook ??= Common.Hook<GenerateItemTooltip>("48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 48 8B 42 ?? 4C 8B EA", GenerateItemTooltipDetour);
         generateActionTooltipHook ??= Common.Hook<GenerateActionTooltip>("E8 ?? ?? ?? ?? 48 8B 43 28 48 8B AF", GenerateActionTooltipDetour);
         getItemRowHook ??= Common.Hook<GetItemRowDelegate>("E8 ?? ?? ?? ?? 4C 8B F8 48 85 C0 0F 84 ?? ?? ?? ?? 48 8B D0 48 8D 0D", GetItemRowDetour);
 
-        itemHoveredHook?.Enable();
         actionTooltipHook?.Enable();
-        generateItemTooltipHook?.Enable();
         generateActionTooltipHook?.Enable();
         getItemRowHook?.Enable();
         
@@ -171,21 +166,25 @@ public unsafe class TooltipTweaks : SubTweakManager<TooltipTweaks.SubTweak> {
 
     public static InventoryItem HoveredItem { get; private set; }
 
-    private byte ItemHoveredDetour(IntPtr a1, IntPtr* a2, int* containerid, ushort* slotid, IntPtr a5, uint slotidint, IntPtr a7) {
-        var returnValue = itemHoveredHook.Original(a1, a2, containerid, slotid, a5, slotidint, a7);
-        HoveredItem = *(InventoryItem*)(a7);
+    private bool ItemHoveredDetour(AgentItemDetail* agent, InventoryItem** outItem, InventoryType* container,
+        short* slot, uint itemId, uint rowIdOrIndex, InventoryItem* item) {
+        var returnValue = itemHoveredHook.Original(agent, outItem, container, slot, itemId, rowIdOrIndex, item);
+        // Some hover paths have no backing inventory slot. Never keep the previous item's values.
+        HoveredItem = item != null ? *item : default;
         return returnValue;
     }
 
     protected override void Disable() {
-        itemHoveredHook?.Disable();
         actionTooltipHook?.Disable();
-        generateItemTooltipHook?.Disable();
         generateActionTooltipHook?.Disable();
         getItemRowHook?.Disable();
+        HoveredItem = default;
+        base.Disable();
     }
 
     public override void Dispose() {
+        // SubTweakManager disposes children but doesn't call BaseTweak.Dispose for its own hooks.
+        actionHoveredHook?.Dispose();
         itemHoveredHook?.Dispose();
         actionTooltipHook?.Dispose();
         generateItemTooltipHook?.Dispose();
@@ -194,21 +193,23 @@ public unsafe class TooltipTweaks : SubTweakManager<TooltipTweaks.SubTweak> {
         base.Dispose();
     }
 
-    public void* GenerateItemTooltipDetour(AtkUnitBase* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {
+    private void GenerateItemTooltipDetour(AddonItemDetail* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {
         try {
-            foreach (var t in SubTweaks.Where(t => t.Enabled)) {
-                if (t is not TooltipTweaks.SubTweak st) continue;
-                try {
-                    st.OnGenerateItemTooltip(numberArrayData, stringArrayData);
-                } catch (Exception ex) {
-                    Plugin.Error(this, t, ex);
+            if (numberArrayData != null && stringArrayData != null) {
+                foreach (var t in SubTweaks) {
+                    if (t is not SubTweak { Enabled: true } st) continue;
+                    try {
+                        st.OnGenerateItemTooltip(numberArrayData, stringArrayData);
+                    } catch (Exception ex) {
+                        Plugin.Error(this, t, ex);
+                    }
                 }
             }
         } catch (Exception ex) {
             Plugin.Error(this, ex);
         }
 
-        return generateItemTooltipHook.Original(addonItemDetail, numberArrayData, stringArrayData);
+        generateItemTooltipHook.Original(addonItemDetail, numberArrayData, stringArrayData);
     }
 
     public void* GenerateActionTooltipDetour(AtkUnitBase* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {

@@ -26,6 +26,7 @@ public class PrecisionDurability : TooltipTweaks.SubTweak {
     }
 
     public override unsafe void OnGenerateItemTooltip(NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {
+        if (Item.ItemId == 0) return;
         var c = GetTooltipString(stringArrayData, DurabilityPercent);
         if (c == null || c.TextValue.StartsWith("?")) return;
         try {
