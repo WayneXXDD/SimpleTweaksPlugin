@@ -1,4 +1,4 @@
-﻿using Dalamud.Plugin;
+using Dalamud.Plugin;
 using Dalamud.Bindings.ImGui;
 using System;
 using System.Collections.Generic;
@@ -92,6 +92,9 @@ namespace SimpleTweaksPlugin {
         public int UpdateFrom = -1;
 
         public SimpleTweaksPlugin(IDalamudPluginInterface pluginInterface) {
+            if (pluginInterface.InstalledPlugins.Any(p => p.InternalName == FirstRunSettings.Official && p.IsLoaded))
+                throw new InvalidOperationException("請先停用官方 Simple Tweaks Plugin，再啟用 WayneXXDD 版。Disable the official Simple Tweaks Plugin first.");
+
             Plugin = this;
             pluginInterface.Create<Service>();
             pluginInterface.Create<SimpleLog>();
@@ -100,10 +103,15 @@ namespace SimpleTweaksPlugin {
             #if TEST
             this.PluginConfig = new SimpleTweaksPluginConfig();
             #else
-            this.PluginConfig = Service.PluginInterface.GetPluginConfig() as SimpleTweaksPluginConfig ?? new SimpleTweaksPluginConfig();
+            var existing = pluginInterface.GetPluginConfig() as SimpleTweaksPluginConfig;
+            var imported = existing == null ? FirstRunSettings.Import(pluginInterface.ConfigFile, pluginInterface.ConfigDirectory) : null;
+            this.PluginConfig = existing ?? imported ?? new SimpleTweaksPluginConfig();
             #endif
             
             this.PluginConfig.Init(this);
+#if !TEST
+            if (imported != null) this.PluginConfig.Save();
+#endif
             
 #if DEBUG
             SimpleLog.SetupBuildPath();

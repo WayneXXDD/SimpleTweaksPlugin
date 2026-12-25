@@ -1,0 +1,12 @@
+name: Simple Tweaks Plugin (WayneXXDD)
+author: Caraxi, WayneXXDD
+description: |-
+  Simple Tweaks 的獨立相容版，適用於 Dalamud 15.0.5.0。安裝前請先停用官方 Simple Tweaks Plugin，保留其設定。
+  首次啟用時複製原有功能設定。之後各自保存，使用 /tweaks 開啟設定。請勿同時啟用兩版。
+  Derived from Caraxi's Simple Tweaks Plugin 1.15.0.9. Disable the official plugin first.
+punchline: Simple Tweaks 獨立相容版，修正市場查價與物品提示。
+repo_url: https://github.com/WayneXXDD/SimpleTweaksPlugin/tree/compat-15.0.5.0
+accepts_feedback: false
+changelog: |-
+  1.15.0.11 — 獨立套件，首次啟用沿用官方設定，略過舊快取及外部程式提供者。
+  包含 1.15.0.10 的市場查價與兩項物品提示相容性修正。

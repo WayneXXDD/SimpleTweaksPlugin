@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -24,6 +24,7 @@ public class TweakLoadContext : AssemblyLoadContext {
     static TweakLoadContext() {
         handledAssemblies = new Dictionary<string, Assembly>() {
             ["SimpleTweaksPlugin"] = typeof(SimpleTweaksPlugin).Assembly,
+            ["WayneSimpleTweaks"] = typeof(SimpleTweaksPlugin).Assembly,
             ["FFXIVClientStructs"] = typeof(FFXIVClientStructs.ThisAssembly).Assembly,
             ["InteropGenerator.Runtime"] = typeof(InteropGenerator.Runtime.CStringPointer).Assembly,
             ["Dalamud"] = typeof(IDalamudPluginInterface).Assembly,
