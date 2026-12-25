@@ -81,6 +81,27 @@ public partial class SimpleTweaksPluginConfig : IPluginConfiguration {
         HiddenTweaks.RemoveAll(t => EnabledTweaks.Contains(t));
     }
 
+    // Run before tweak discovery. Only touch known historical IDs, never a provider's missing keys.
+    internal bool MigrateLegacyTweakIds() {
+        const string oldVisit = "UiAdjustments@ImprovedWorldVisit";
+        const string visit = "ImprovedWorldVisit";
+        var enableVisit = EnabledTweaks.IndexOf(oldVisit);
+        var hideVisit = HiddenTweaks.IndexOf(oldVisit);
+        if (!EnabledTweaks.Contains(visit) && !HiddenTweaks.Contains(visit)) {
+            if (enableVisit >= 0) EnabledTweaks[enableVisit] = visit;
+            else if (hideVisit >= 0) HiddenTweaks[hideVisit] = visit;
+        }
+
+        // Never infer a new hotkey binding or override a disabled Item Hotkeys configuration.
+        var usesItemHotkeys = EnabledTweaks.Contains("TooltipTweaks@ItemHotkeys");
+        var removed = EnabledTweaks.RemoveAll(id =>
+            id is oldVisit or "UiAdjustments@PartyListStatusTimers" or "IslandQuickCollectAndResume" or
+                "UiAdjustments@FadeUnavailableActions" ||
+            (id == "TooltipTweaks@CopyHotkey" && usesItemHotkeys));
+        removed += HiddenTweaks.RemoveAll(id => id is oldVisit or "MoreGearSets" or "UiAdjustments@SellMaxTripleTriadCards");
+        return removed > 0 || enableVisit >= 0 || hideVisit >= 0;
+    }
+
     private void Update() {
         if (CustomProviders != null) {
             foreach (var p in CustomProviders) {

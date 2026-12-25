@@ -1,8 +1,9 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
     <PropertyGroup>
-        <Version>1.15.0.11</Version>
+        <Version>1.15.0.12</Version>
         <AssemblyName>WayneSimpleTweaks</AssemblyName>
         <RootNamespace>SimpleTweaksPlugin</RootNamespace>
+        <PathMap Condition="'$(Configuration)' == 'Release' and '$(PathMap)' == ''">$(MSBuildProjectDirectory)=/_/SimpleTweaksPlugin</PathMap>
         <Configurations>Debug;Release;DebugSteamDeck;CustomCS;Test</Configurations>
         <NoWarn>CS0649,CS0414,CS8618</NoWarn>
         <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>

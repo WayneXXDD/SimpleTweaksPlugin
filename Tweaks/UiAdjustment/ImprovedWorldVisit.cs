@@ -21,6 +21,9 @@ public unsafe class ImprovedWorldVisit : Tweak {
         SimpleLog.Log($"Rebuild World Visit Menu (CrossDC:{isDcSelectAvailable})");
         var list = unitBase->GetComponentListById(isDcSelectAvailable ? 7U : 20U );
         if (list == null || list->OwnerNode == null) return;
+        // During setup the cross-DC list can still have no row capacity. Wait for its refresh.
+        var rows = isDcSelectAvailable ? VisibleRows(list->GetItemCount(), list->NumVisibleItems) : 0;
+        if (isDcSelectAvailable && rows == 0) return;
         for (var i = 2U; i <= 22; i++) {
             var n = unitBase->GetNodeById(i);
             if (n != null) n->ToggleVisibility(isDcSelectAvailable ? i <= 7 : i == list->OwnerNode->NodeId);
@@ -28,10 +31,13 @@ public unsafe class ImprovedWorldVisit : Tweak {
 
         if (isDcSelectAvailable) {
             dcSelectNode->SetPositionShort(16, 44);
-            UiHelper.SetWindowSize(unitBase, (ushort)(dcSelectNode->GetXShort() * 2 + dcSelectNode->GetWidth()), (ushort)(dcSelectNode->GetYShort() + 52 + 24 * Math.Clamp(list->GetItemCount(), 8, list->NumVisibleItems)));
+            UiHelper.SetWindowSize(unitBase, (ushort)(dcSelectNode->GetXShort() * 2 + dcSelectNode->GetWidth()), (ushort)(dcSelectNode->GetYShort() + 52 + 24 * rows));
         } else {
             list->OwnerNode->SetPositionShort(16, 44);
             UiHelper.SetWindowSize(unitBase, (ushort)(list->OwnerNode->GetXShort() * 2 + list->OwnerNode->GetWidth()), (ushort)(list->OwnerNode->GetYShort() + list->OwnerNode->GetXShort() + 216));
         }
     }
+
+    internal static int VisibleRows(int items, int capacity) =>
+        capacity <= 0 ? 0 : Math.Clamp(items, Math.Min(8, capacity), capacity);
 }

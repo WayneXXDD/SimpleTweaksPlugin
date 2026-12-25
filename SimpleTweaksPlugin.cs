@@ -106,11 +106,12 @@ namespace SimpleTweaksPlugin {
             var existing = pluginInterface.GetPluginConfig() as SimpleTweaksPluginConfig;
             var imported = existing == null ? FirstRunSettings.Import(pluginInterface.ConfigFile, pluginInterface.ConfigDirectory) : null;
             this.PluginConfig = existing ?? imported ?? new SimpleTweaksPluginConfig();
+            var migrated = this.PluginConfig.MigrateLegacyTweakIds();
             #endif
             
             this.PluginConfig.Init(this);
 #if !TEST
-            if (imported != null) this.PluginConfig.Save();
+            if (imported != null || migrated) this.PluginConfig.Save();
 #endif
             
 #if DEBUG

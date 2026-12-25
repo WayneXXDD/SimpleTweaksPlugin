@@ -8,5 +8,5 @@ punchline: Simple Tweaks 獨立相容版，修正市場查價與物品提示。
 repo_url: https://github.com/WayneXXDD/SimpleTweaksPlugin/tree/compat-15.0.5.0
 accepts_feedback: false
 changelog: |-
-  1.15.0.11 — 獨立套件，首次啟用沿用官方設定，略過舊快取及外部程式提供者。
-  包含 1.15.0.10 的市場查價與兩項物品提示相容性修正。
+  1.15.0.12 — 恢復精簡跨界傳送選單的舊啟用設定，修正短清單的高度計算。
+  清理已移除或已由 Item Hotkeys 接手的舊項目，以及套裝與幻卡留下的空白隱藏項目。保留快捷鍵與各功能設定檔。
