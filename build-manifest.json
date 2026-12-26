@@ -3,7 +3,7 @@
     "Author": "Caraxi, WayneXXDD",
     "Name": "Simple Tweaks Plugin (WayneXXDD)",
     "InternalName": "WayneSimpleTweaks",
-    "AssemblyVersion": "1.15.0.14",
+    "AssemblyVersion": "1.15.0.15",
     "Description": "Simple Tweaks 的獨立相容版，適用於 Dalamud 15.0.5.0。安裝前請先停用官方 Simple Tweaks Plugin，保留其設定。\n首次啟用時複製原有功能設定。之後各自保存，使用 /tweaks 開啟設定。請勿同時啟用兩版。\nDerived from Caraxi's Simple Tweaks Plugin 1.15.0.9. Disable the official plugin first.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/WayneXXDD/SimpleTweaksPlugin/tree/compat-15.0.5.0",
@@ -13,7 +13,7 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "Punchline": "Simple Tweaks 獨立相容版，修正市場查價與物品提示。",
-    "Changelog": "1.15.0.14 — Fade Unavailable Actions 新增「放大原生超距提示 ×」，預設 150%，可調整大小、粗細與顏色，並在設定中預覽。\n沿用原本的淡化及整格標紅設定。取消勾選放大即可恢復原生 ×。",
+    "Changelog": "1.15.0.15 — Fade Unavailable Actions 的「× 顏色」旁新增「還原預設色」按鈕。\n按一下即可回到預設紅色 #FF4444，保留大小、粗細、淡化及整格標紅設定。",
     "AcceptsFeedback": false,
     "IsTestingExclusive": false,
     "Tags": [
@@ -21,8 +21,8 @@
       "utility",
       "WayneXXDD"
     ],
-    "LastUpdate": 1798256671,
-    "IconUrl": "https://raw.githubusercontent.com/WayneXXDD/SimpleTweaksPlugin/5eb41a0fc333d62e226c710e80c69575e21cc53f/images/icon.png",
+    "LastUpdate": 1798257686,
+    "IconUrl": "https://raw.githubusercontent.com/WayneXXDD/SimpleTweaksPlugin/12e87ccfbc7f095887948120b90b6ed3e91cd426/images/icon.png",
     "DownloadLinkInstall": "https://raw.githubusercontent.com/WayneXXDD/SimpleTweaksPlugin/plugin-repo/plugins/WayneSimpleTweaks/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/WayneXXDD/SimpleTweaksPlugin/plugin-repo/plugins/WayneSimpleTweaks/latest.zip"
   }
