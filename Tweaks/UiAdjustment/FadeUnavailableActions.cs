@@ -17,7 +17,7 @@ using SlotType = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureHotbarModule.Hot
 namespace SimpleTweaksPlugin.Tweaks.UiAdjustment;
 
 [TweakName("Fade Unavailable Actions")]
-[TweakDescription("淡化無法使用的技能，或將超出距離的技能標紅。請勿同時啟用其他插件的相同效果。")]
+[TweakDescription("可各自設定技能淡化、超距標紅及原生 × 大小。請勿同時啟用其他插件的相同效果。")]
 [TweakAuthor("MidoriKami")]
 [TweakAutoConfig]
 [TweakReleaseVersion("1.8.3.1")]
@@ -29,6 +29,7 @@ namespace SimpleTweaksPlugin.Tweaks.UiAdjustment;
 [Changelog("1.8.4.0", "Properly resets hotbar state on unload/disable")]
 [Changelog("1.9.2.0", "Added option to make skills that are out of range red")]
 [Changelog("1.15.0.13", "Restored with independent fade and range controls, live preview and per-node cleanup.")]
+[Changelog("1.15.0.14", "Added independent size, weight and color settings for the native out-of-range cross.")]
 public unsafe partial class FadeUnavailableActions : UiAdjustments.SubTweak {
     public sealed class Config : TweakConfig {
         public bool FadeEnabled = true;
@@ -39,10 +40,18 @@ public unsafe partial class FadeUnavailableActions : UiAdjustments.SubTweak {
         public int ReddenPercentage = 50;
         public bool ReddenOutOfRange = true;
         public bool ApplyToSyncActions;
+        public bool EnlargeRangeMark = true;
+        [TweakConfigOption("超距提示大小", IntMin = 100, IntMax = 300, ConditionalDisplay = true)]
+        public int RangeMarkSize = 150;
+        public float RangeMarkThickness = 1.5f;
+        public uint RangeMarkColor = 0xFF4444FFu;
+        internal float MarkScale => Math.Clamp(RangeMarkSize, 100, 300) / 100f;
+        internal int MarkWeight => RangeMarkThickness >= 2f ? 2 : RangeMarkThickness >= 1.5f ? 1 : 0;
 
-        // Keep the command parser's range metadata. The nested UI provides both sliders.
+        // Keep the command parser's range metadata. The nested UI provides the sliders.
         public bool ShouldShowFadePercentage() => false;
         public bool ShouldShowReddenPercentage() => false;
+        public bool ShouldShowRangeMarkSize() => false;
 
         internal Tone Select(bool usable, bool aboveLevel, bool inRange) {
             var fade = FadeEnabled && (ApplyToSyncActions ? aboveLevel : !usable);
@@ -59,6 +68,7 @@ public unsafe partial class FadeUnavailableActions : UiAdjustments.SubTweak {
     private readonly Dictionary<(SlotType Type, uint Id), int> levels = new();
     private readonly Dictionary<nint, BarState> painted = new();
     private bool reportedError;
+    private bool reportedMarkError;
 
     // The base class binds this field before enabling the hook, and owns its disposal.
     [TweakHook(typeof(AddonActionBarBase), nameof(AddonActionBarBase.UpdateHotbarSlot), nameof(OnSlotUpdate))]
@@ -76,6 +86,16 @@ public unsafe partial class FadeUnavailableActions : UiAdjustments.SubTweak {
             }
         }
         slotUpdate.Original(bar, slot, numbers, strings, numberIndex, stringIndex);
+        // Only the game knows whether it chose the cross or a cost/count for this slot.
+        try {
+            if (!Unloading && TweakConfig is { } cfg && bar != null && slot != null)
+                UpdateRangeMark(bar, slot, ReadSlot(numbers, numberIndex), cfg);
+        } catch (Exception ex) {
+            if (!reportedMarkError) {
+                reportedMarkError = true;
+                SimpleLog.Error(ex, "Could not update the hotbar range mark.");
+            }
+        }
     }
 
     internal static ActionBarSlotNumberArray* ReadSlot(NumberArrayData* numbers, int index) {
@@ -142,7 +162,7 @@ public unsafe partial class FadeUnavailableActions : UiAdjustments.SubTweak {
     internal readonly record struct SlotIdentity(SlotType Type, uint Id, uint Icon);
 
     // Addresses are keys only. Restore using fresh live nodes, never cached pointers.
-    internal sealed class BarState(string name) {
+    internal sealed partial class BarState(string name) {
         internal readonly string Name = name;
         private readonly Dictionary<nint, Paint> nodes = new(32);
         private readonly record struct Paint(SlotIdentity Slot, Tone Tone, ByteColor Before, ByteColor After);
@@ -206,18 +226,26 @@ public unsafe partial class FadeUnavailableActions : UiAdjustments.SubTweak {
         "_ActionCross", "_ActionDoubleCrossL", "_ActionDoubleCrossR", "_ActionBarEx")]
     private void OnBarFinalize(AtkUnitBase* addon) => painted.Remove((nint)addon);
 
-    protected override void Disable() {
+    private void RestoreBars(bool marksOnly) {
         foreach (var (address, state) in painted) {
+            if (marksOnly && !state.HasMarks) continue;
             var bar = Common.GetUnitBase<AddonActionBarBase>(state.Name);
             if (bar == null || (nint)bar != address || bar->ActionBarSlotVector.First == null) continue;
             foreach (var slot in bar->ActionBarSlotVector) {
                 var copy = slot;
                 var icon = Component(&copy);
-                if (icon != null) state.ClearSlot(icon);
+                if (icon == null) continue;
+                if (!marksOnly) state.ClearSlot(icon);
+                state.ClearMark(icon);
             }
         }
+    }
+
+    protected override void Disable() {
+        RestoreBars(false);
         painted.Clear();
         levels.Clear();
         reportedError = false;
+        reportedMarkError = false;
     }
 }

@@ -26,6 +26,29 @@ public unsafe partial class FadeUnavailableActions {
             changed |= ImGui.SliderInt("標紅程度", ref cfg.ReddenPercentage, 5, 100, "%d%%", ImGuiSliderFlags.AlwaysClamp);
             ImGui.Unindent();
         }
+        if (ImGui.Checkbox("放大原生超距提示 ×", ref cfg.EnlargeRangeMark)) {
+            changed = true;
+            if (!cfg.EnlargeRangeMark) RestoreBars(true);
+        }
+        if (cfg.EnlargeRangeMark) {
+            ImGui.Indent();
+            ImGui.SetNextItemWidth(width);
+            changed |= ImGui.SliderInt("× 大小", ref cfg.RangeMarkSize, 100, 300, "%d%%", ImGuiSliderFlags.AlwaysClamp);
+            var weight = cfg.MarkWeight;
+            ImGui.SetNextItemWidth(width);
+            if (ImGui.SliderInt("× 粗細", ref weight, 0, 2, weight switch { 0 => "原生", 1 => "粗體", _ => "粗體＋描邊" },
+                ImGuiSliderFlags.NoInput | ImGuiSliderFlags.AlwaysClamp)) {
+                cfg.RangeMarkThickness = 1f + weight * .5f;
+                changed = true;
+            }
+            var tint = ImGui.ColorConvertU32ToFloat4(cfg.RangeMarkColor);
+            var rgb = new Vector3(tint.X, tint.Y, tint.Z);
+            if (ImGui.ColorEdit3("× 顏色", ref rgb, ImGuiColorEditFlags.NoInputs)) {
+                cfg.RangeMarkColor = ImGui.ColorConvertFloat4ToU32(new Vector4(rgb, 1));
+                changed = true;
+            }
+            ImGui.Unindent();
+        }
         DrawPreview(cfg);
     }
 
@@ -55,6 +78,21 @@ public unsafe partial class FadeUnavailableActions {
             draw.AddRectFilled(pos, pos + iconSize, 0xFF443A30, 4);
             draw.AddImage(image.Handle, pos, pos + iconSize, Vector2.Zero, Vector2.One, tint);
             draw.AddRect(pos, pos + iconSize, (uint)tone.FrameAlpha << 24 | 0x0091C4E9, 4);
+            if (i == 3) {
+                var scale = cfg.EnlargeRangeMark ? cfg.MarkScale : 1f;
+                var color = cfg.EnlargeRangeMark ? cfg.RangeMarkColor | 0xFF000000u : 0xFF3535CDu;
+                var weight = cfg.EnlargeRangeMark ? cfg.MarkWeight : 0;
+                var side = iconSize.X * .15f * scale;
+                var stroke = Math.Max(1f, side * (.13f + .055f * weight));
+                var start = pos + new Vector2(iconSize.X * .07f, iconSize.Y * .96f);
+                var end = start + new Vector2(side, -side);
+                var a = new Vector2(start.X, end.Y);
+                var b = new Vector2(end.X, start.Y);
+                draw.AddLine(start, end, 0xD0000000, stroke + 1.6f);
+                draw.AddLine(a, b, 0xD0000000, stroke + 1.6f);
+                draw.AddLine(start, end, color, stroke);
+                draw.AddLine(a, b, color, stroke);
+            }
             draw.AddText(new Vector2(x - ImGui.CalcTextSize(label).X / 2, y + 2.9f * unit), 0xFFEFF1F4, label);
         }
     }
