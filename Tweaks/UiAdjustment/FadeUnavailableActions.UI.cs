@@ -47,6 +47,13 @@ public unsafe partial class FadeUnavailableActions {
                 cfg.RangeMarkColor = ImGui.ColorConvertFloat4ToU32(new Vector4(rgb, 1));
                 changed = true;
             }
+            const string reset = "還原預設色";
+            var style = ImGui.GetStyle();
+            var buttonWidth = ImGui.CalcTextSize(reset).X + 2 * style.FramePadding.X;
+            if (ImGui.GetContentRegionAvail().X >= ImGui.GetItemRectSize().X + style.ItemSpacing.X + buttonWidth)
+                ImGui.SameLine();
+            if (ImGui.Button(reset)) changed |= cfg.ResetRangeMarkColor();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("只將 × 顏色還原為 #FF4444，保留大小與粗細。");
             ImGui.Unindent();
         }
         DrawPreview(cfg);

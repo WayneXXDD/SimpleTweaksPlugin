@@ -30,6 +30,7 @@ namespace SimpleTweaksPlugin.Tweaks.UiAdjustment;
 [Changelog("1.9.2.0", "Added option to make skills that are out of range red")]
 [Changelog("1.15.0.13", "Restored with independent fade and range controls, live preview and per-node cleanup.")]
 [Changelog("1.15.0.14", "Added independent size, weight and color settings for the native out-of-range cross.")]
+[Changelog("1.15.0.15", "Added a button to reset only the out-of-range cross color.")]
 public unsafe partial class FadeUnavailableActions : UiAdjustments.SubTweak {
     public sealed class Config : TweakConfig {
         public bool FadeEnabled = true;
@@ -44,9 +45,16 @@ public unsafe partial class FadeUnavailableActions : UiAdjustments.SubTweak {
         [TweakConfigOption("超距提示大小", IntMin = 100, IntMax = 300, ConditionalDisplay = true)]
         public int RangeMarkSize = 150;
         public float RangeMarkThickness = 1.5f;
-        public uint RangeMarkColor = 0xFF4444FFu;
+        private const uint DefaultRangeMarkColor = 0xFF4444FFu;
+        public uint RangeMarkColor = DefaultRangeMarkColor;
         internal float MarkScale => Math.Clamp(RangeMarkSize, 100, 300) / 100f;
         internal int MarkWeight => RangeMarkThickness >= 2f ? 2 : RangeMarkThickness >= 1.5f ? 1 : 0;
+
+        internal bool ResetRangeMarkColor() {
+            if (RangeMarkColor == DefaultRangeMarkColor) return false;
+            RangeMarkColor = DefaultRangeMarkColor;
+            return true;
+        }
 
         // Keep the command parser's range metadata. The nested UI provides the sliders.
         public bool ShouldShowFadePercentage() => false;

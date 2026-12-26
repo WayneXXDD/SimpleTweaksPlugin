@@ -8,5 +8,5 @@ punchline: Simple Tweaks 獨立相容版，修正市場查價與物品提示。
 repo_url: https://github.com/WayneXXDD/SimpleTweaksPlugin/tree/compat-15.0.5.0
 accepts_feedback: false
 changelog: |-
-  1.15.0.14 — Fade Unavailable Actions 新增「放大原生超距提示 ×」，預設 150%，可調整大小、粗細與顏色，並在設定中預覽。
-  沿用原本的淡化及整格標紅設定。取消勾選放大即可恢復原生 ×。
+  1.15.0.15 — Fade Unavailable Actions 的「× 顏色」旁新增「還原預設色」按鈕。
+  按一下即可回到預設紅色 #FF4444，保留大小、粗細、淡化及整格標紅設定。
